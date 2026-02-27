@@ -1,0 +1,50 @@
+{
+  "projectName": "wx2md",
+  "startType": "existing_feature",
+  "currentStage": 11,
+  "stages": {
+    "1": {
+      "status": "skipped"
+    },
+    "2": {
+      "status": "skipped"
+    },
+    "3": {
+      "status": "completed",
+      "output": "docs/plans/2026-02-27-wx2md-design.md"
+    },
+    "4": {
+      "status": "completed",
+      "output": "docs/plans/2026-02-27-wx2md-implementation-plan.md"
+    },
+    "5": {
+      "status": "completed",
+      "output": "src/wx2md/*, tests/*"
+    },
+    "6": {
+      "status": "completed",
+      "output": "pytest: 19 passed; live CLI validation complete"
+    },
+    "7": {
+      "status": "completed",
+      "output": "stage7 review completed with findings"
+    },
+    "8": {
+      "status": "skipped",
+      "output": "skipped: compileall passed"
+    },
+    "9": {
+      "status": "completed",
+      "output": "docs/reports/2026-02-27-security-scan.md"
+    },
+    "10": {
+      "status": "skipped",
+      "output": "user skipped stage 10"
+    },
+    "11": {
+      "status": "completed",
+      "output": "README + docs/deployment.md updated"
+    }
+  },
+  "lastUpdated": "2026-02-27T09:56:00Z"
+}

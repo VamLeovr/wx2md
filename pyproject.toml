@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wx2md"
+version = "0.1.0"
+description = "URL to Markdown clipper with WeChat-aware fallback, writing to local vault"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "vamlevord" }]
+dependencies = [
+  "httpx>=0.27.0",
+  "trafilatura>=1.9.0",
+  "readability-lxml>=0.8.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-mock>=3.14.0",
+]
+browser = [
+  "playwright>=1.49.0",
+]
+
+[project.scripts]
+clip-url = "wx2md.cli:main"
+wx2md = "wx2md.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

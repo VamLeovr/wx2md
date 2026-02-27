@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PY_BIN="$ROOT_DIR/.venv/bin/python"
+
+if [ ! -x "$PY_BIN" ]; then
+  echo "error: missing virtualenv python at $PY_BIN"
+  echo "hint: python3 -m venv .venv && .venv/bin/python -m pip install -e ."
+  exit 1
+fi
+
+PYTHONPATH="$ROOT_DIR/src" exec "$PY_BIN" -m wx2md "$@"
