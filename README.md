@@ -116,3 +116,4 @@ Current baseline: `22 passed`
 - Security scan: `docs/reports/2026-02-27-security-scan.md`
 - WeChat enhanced ops: `docs/ops/wechat-enhanced-mode.md`
 - Workflow state: `docs/workflow-state.json`
+# wx2md
