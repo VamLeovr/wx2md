@@ -15,6 +15,12 @@ pip install playwright
 playwright install chromium
 ```
 
+Optional for better generic web extraction quality:
+
+```bash
+npm install -g defuddle-cli
+```
+
 ## 2) Skill-style Integration
 
 Use one-line wrapper command:
@@ -27,6 +33,7 @@ Recommended policy:
 
 - default `--mode auto`
 - if return `E_WECHAT_AUTH_REQUIRED`, retry with `--mode enhanced`
+- for generic web URLs, if `defuddle` is installed it is used first; otherwise fallback to `trafilatura/readability`
 
 ## 3) MCP Integration (skeleton)
 

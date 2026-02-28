@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import ipaddress
 import re
+import shutil
+import subprocess
+import tempfile
+from contextlib import suppress
 from typing import Final
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -71,6 +76,50 @@ def extract_title_from_html(html: str) -> str:
 
 
 
+def extract_title_from_markdown(markdown: str) -> str:
+    for line in markdown.splitlines():
+        text = line.strip()
+        if not text:
+            continue
+        heading = re.match(r"^#{1,6}\s+(.+)$", text)
+        if heading:
+            return heading.group(1).strip() or "Untitled"
+        return text[:120]
+    return "Untitled"
+
+
+def run_defuddle_markdown_from_html(html: str, timeout: int = 20) -> str | None:
+    defuddle_bin = shutil.which("defuddle")
+    if not defuddle_bin:
+        return None
+
+    temp_html_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".html", delete=False) as temp_file:
+            temp_file.write(html)
+            temp_html_path = temp_file.name
+
+        proc = subprocess.run(
+            [defuddle_bin, "parse", temp_html_path, "--md"],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    finally:
+        if temp_html_path:
+            with suppress(FileNotFoundError):
+                os.unlink(temp_html_path)
+
+    if proc.returncode != 0:
+        return None
+
+    markdown = (proc.stdout or "").strip()
+    return markdown or None
+
+
 def extract_generic_from_html(html: str) -> str:
     # First choice: Trafilatura if installed
     try:
@@ -101,6 +150,13 @@ def extract_generic_from_html(html: str) -> str:
 
 
 def extract_generic_from_url(url: str) -> dict:
+    if _is_unsafe_target(url):
+        return {
+            "ok": False,
+            "error_code": E_UNSAFE_URL,
+            "error_message": "Blocked unsafe URL target (private/localhost address)",
+        }
+
     try:
         html = fetch_url_html(url)
     except ValueError:
@@ -120,6 +176,17 @@ def extract_generic_from_url(url: str) -> dict:
             "ok": False,
             "error_code": E_TIMEOUT,
             "error_message": f"Failed to fetch URL: {exc}",
+        }
+
+    defuddle_markdown = run_defuddle_markdown_from_html(html)
+    if defuddle_markdown and defuddle_markdown.strip():
+        return {
+            "ok": True,
+            "content": ExtractedContent(
+                title=extract_title_from_markdown(defuddle_markdown),
+                markdown=defuddle_markdown,
+                provider="generic_defuddle",
+            ),
         }
 
     title = extract_title_from_html(html)

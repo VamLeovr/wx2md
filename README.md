@@ -13,6 +13,9 @@ Lightweight local-first URL clipper:
 - WeChat dual mode:
   - `auto`: zero-login first
   - `enhanced`: browser-session fallback
+- Generic web extraction fast path:
+  - prefers `defuddle` CLI when available
+  - falls back to local `trafilatura/readability` pipeline when unavailable
 - Optional paid fallback switches (env-gated):
   - `JINA_API_KEY`
   - `FIRECRAWL_API_KEY`
@@ -33,6 +36,12 @@ Optional (enhanced WeChat mode):
 ```bash
 pip install playwright
 playwright install chromium
+```
+
+Optional (better generic web extraction):
+
+```bash
+npm install -g defuddle-cli
 ```
 
 ## CLI Usage
@@ -83,7 +92,7 @@ WeChat enhanced mode:
   "source_url": "https://example.com",
   "type": "generic_web",
   "mode": "auto",
-  "provider_used": "generic_trafilatura",
+  "provider_used": "generic_defuddle",
   "output_path": "/Users/vamlevord/Documents/Base/Inbox/2026-02-27-0900-example.md",
   "error_code": null,
   "error_message": null,
@@ -107,7 +116,7 @@ WeChat enhanced mode:
 PYTHONPATH=src .venv/bin/python -m pytest
 ```
 
-Current baseline: `22 passed`
+Current baseline: `26 passed`
 
 ## Project Docs
 
@@ -116,4 +125,3 @@ Current baseline: `22 passed`
 - Security scan: `docs/reports/2026-02-27-security-scan.md`
 - WeChat enhanced ops: `docs/ops/wechat-enhanced-mode.md`
 - Workflow state: `docs/workflow-state.json`
-# wx2md
