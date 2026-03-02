@@ -11,16 +11,19 @@ Lightweight local-first URL clipper:
 - Unified command: `wx2md <URL>` (legacy `clip-url <URL>` still supported)
 - Shortcut script: `./wxclip <URL>`
 - WeChat dual mode:
-  - `auto`: zero-login first
+  - `auto`: zero-login first (`wechat_basic` -> headless browser fallback)
   - `enhanced`: browser-session fallback
 - Generic web extraction fast path:
-  - prefers `defuddle` CLI when available
+  - first tries Markdown content negotiation (`Accept: text/markdown`)
+  - uses negotiated Markdown directly when supported by the target (`generic_markdown_negotiated`)
+  - otherwise prefers `defuddle` CLI when available
   - falls back to local `trafilatura/readability` pipeline when unavailable
 - Optional paid fallback switches (env-gated):
   - `JINA_API_KEY`
   - `FIRECRAWL_API_KEY`
 - Local safety hardening:
   - blocks localhost/private targets for generic fetch path (`E_UNSAFE_URL`)
+  - blocks DNS-rebinding/private-resolution targets for generic fetch path
 
 ## Setup
 
@@ -105,7 +108,7 @@ WeChat enhanced mode:
 - `E_UNSUPPORTED_URL`: unsupported URL format
 - `E_TIMEOUT`: fetch timeout/network failure
 - `E_EXTRACTION_EMPTY`: no meaningful content extracted
-- `E_WECHAT_AUTH_REQUIRED`: WeChat page requires enhanced mode
+- `E_WECHAT_AUTH_REQUIRED`: WeChat page blocked in auto mode and needs enhanced mode
 - `E_BROWSER_NOT_AVAILABLE`: Playwright missing for enhanced mode
 - `E_ENHANCED_MODE_FAILED`: enhanced extraction failed
 - `E_UNSAFE_URL`: blocked private/localhost target
@@ -116,7 +119,7 @@ WeChat enhanced mode:
 PYTHONPATH=src .venv/bin/python -m pytest
 ```
 
-Current baseline: `26 passed`
+Current baseline: `29 passed`
 
 ## Project Docs
 

@@ -9,8 +9,7 @@ from wx2md.errors import E_UNSUPPORTED_URL, E_WECHAT_AUTH_REQUIRED
 from wx2md.models import ClipResult, ExtractedContent
 from wx2md.providers.generic_trafilatura import extract_generic_from_url
 from wx2md.providers.wechat_basic import extract_wechat_basic
-from wx2md.providers.wechat_enhanced import extract_wechat_enhanced
-
+from wx2md.providers.wechat_enhanced import extract_wechat_auto_browser, extract_wechat_enhanced
 
 
 def try_generic(url: str, mode: str):
@@ -27,15 +26,16 @@ def try_generic(url: str, mode: str):
     )
 
 
-
 def try_wechat_basic(url: str):
     return extract_wechat_basic(url)
 
 
+def try_wechat_auto_browser(url: str):
+    return extract_wechat_auto_browser(url)
+
 
 def try_wechat_enhanced(url: str, profile_dir: str, bootstrap_session: bool = False):
     return extract_wechat_enhanced(url, profile_dir=profile_dir, bootstrap_session=bootstrap_session)
-
 
 
 def route_extract(
@@ -66,6 +66,14 @@ def route_extract(
                 title=basic["title"],
                 markdown=basic["markdown"],
                 provider=basic.get("provider", "wechat_basic"),
+            )
+
+        browser_auto = try_wechat_auto_browser(url)
+        if browser_auto.get("ok"):
+            return ExtractedContent(
+                title=browser_auto["title"],
+                markdown=browser_auto["markdown"],
+                provider=browser_auto.get("provider", "wechat_auto_browser"),
             )
 
         next_action = (

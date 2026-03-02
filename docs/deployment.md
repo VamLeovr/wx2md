@@ -32,8 +32,11 @@ Use one-line wrapper command:
 Recommended policy:
 
 - default `--mode auto`
-- if return `E_WECHAT_AUTH_REQUIRED`, retry with `--mode enhanced`
-- for generic web URLs, if `defuddle` is installed it is used first; otherwise fallback to `trafilatura/readability`
+- for WeChat URLs, `auto` now runs `wechat_basic` then headless browser fallback automatically
+- if still `E_WECHAT_AUTH_REQUIRED`, retry with `--mode enhanced`
+- for generic web URLs, automatically try Markdown content negotiation first (`Accept: text/markdown`)
+- when negotiation returns `text/markdown`, consume it directly with provider `generic_markdown_negotiated`
+- otherwise keep current fallback chain: `defuddle` first (if installed), then `trafilatura/readability`
 
 ## 3) MCP Integration (skeleton)
 
@@ -56,6 +59,5 @@ Security note:
 
 ## 5) Suggested Next Iteration
 
-- Add DNS-resolution based SSRF guard (anti-rebinding)
 - Add one-click fallback strategy in service: auto -> enhanced optional prompt hook
 - Add real MCP server transport wrapper around `tool_schema/call_clip_url`

@@ -16,10 +16,44 @@ def test_extract_generic_blocks_private_targets():
     assert result["error_code"] == "E_UNSAFE_URL"
 
 
+def test_extract_generic_blocks_dns_rebinding_to_private_ip(monkeypatch):
+    monkeypatch.setattr(
+        "wx2md.providers.generic_trafilatura.socket.getaddrinfo",
+        lambda *args, **kwargs: [(0, 0, 0, "", ("127.0.0.1", 0))],
+    )
+    result = extract_generic_from_url("https://evil.example.com")
+    assert result["ok"] is False
+    assert result["error_code"] == "E_UNSAFE_URL"
+
+
+def test_extract_generic_uses_markdown_negotiation_when_content_type_is_markdown(monkeypatch):
+    monkeypatch.setattr(
+        "wx2md.providers.generic_trafilatura.fetch_url_response",
+        lambda _url, timeout=20: {
+            "body": "# Negotiated Title\n\nNegotiated Body",
+            "content_type": "text/markdown; charset=utf-8",
+        },
+    )
+
+    def fail_if_called(_html: str, timeout: int = 20):
+        raise AssertionError("defuddle path must not run for negotiated markdown")
+
+    monkeypatch.setattr("wx2md.providers.generic_trafilatura.run_defuddle_markdown_from_html", fail_if_called)
+
+    result = extract_generic_from_url("https://example.com/negotiated")
+    assert result["ok"] is True
+    assert result["content"].provider == "generic_markdown_negotiated"
+    assert result["content"].title == "Negotiated Title"
+    assert "Negotiated Body" in result["content"].markdown
+
+
 def test_extract_generic_prefers_defuddle_when_available(monkeypatch):
     monkeypatch.setattr(
-        "wx2md.providers.generic_trafilatura.fetch_url_html",
-        lambda _url, timeout=20: "<html><body>raw</body></html>",
+        "wx2md.providers.generic_trafilatura.fetch_url_response",
+        lambda _url, timeout=20: {
+            "body": "<html><body>raw</body></html>",
+            "content_type": "text/html; charset=utf-8",
+        },
     )
 
     def fake_defuddle(html: str, timeout: int = 20):
@@ -41,8 +75,11 @@ def test_extract_generic_falls_back_to_trafilatura_when_defuddle_unavailable(mon
         lambda _html, timeout=20: None,
     )
     monkeypatch.setattr(
-        "wx2md.providers.generic_trafilatura.fetch_url_html",
-        lambda _url, timeout=20: "<html><head><title>Fallback Title</title></head><body>body</body></html>",
+        "wx2md.providers.generic_trafilatura.fetch_url_response",
+        lambda _url, timeout=20: {
+            "body": "<html><head><title>Fallback Title</title></head><body>body</body></html>",
+            "content_type": "text/html; charset=utf-8",
+        },
     )
     monkeypatch.setattr(
         "wx2md.providers.generic_trafilatura.extract_generic_from_html",
