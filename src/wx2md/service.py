@@ -3,15 +3,109 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 from wx2md.classifier import classify_url
 from wx2md.config import AppConfig, resolve_config
 from wx2md.errors import E_CONFIG_INVALID, E_EXTRACTION_EMPTY, E_OUTPUT_PATH_REQUIRED, E_OUTPUT_WRITE_FAILED
+from wx2md.history import ClipHistoryEntry, append_history_entry, find_latest_history_entry, normalize_history_url
 from wx2md.markdown_normalizer import normalize_markdown
 from wx2md.models import ClipResult, ExtractedContent
 from wx2md.planner import normalize_capture
 from wx2md.router import route_extract
 from wx2md.vault_writer import timestamped_slug, write_markdown
+
+
+def _can_reuse_history(
+    entry: ClipHistoryEntry,
+    save: str,
+    out_dir: str | None,
+    capture: str,
+    adapter: str,
+    bootstrap_session: bool,
+) -> bool:
+    if bootstrap_session or capture == "interactive":
+        return False
+    if save == "path":
+        return False
+    if adapter != "auto" and entry.adapter not in {adapter, "auto"}:
+        return False
+    output_path = Path(entry.output_path).expanduser()
+    if not output_path.exists():
+        return False
+    if save == "inbox" and out_dir:
+        try:
+            output_path.relative_to(Path(out_dir).expanduser())
+        except ValueError:
+            return False
+    return True
+
+
+def _payload_from_history(
+    entry: ClipHistoryEntry,
+    url: str,
+    mode: str,
+    capture: str,
+    adapter: str,
+    response_format: str,
+    download_media: str,
+) -> dict:
+    result = ClipResult(
+        ok=True,
+        source_url=url,
+        type=entry.type or classify_url(url),
+        mode=mode,
+        capture=capture,
+        adapter=adapter,
+        provider_used=entry.provider_used,
+        engine_used=entry.engine_used,
+        browser_backend=entry.browser_backend,
+        output_path=entry.output_path,
+        assets_path=entry.assets_path,
+        dedup_hit=True,
+        warnings=[f"Reused existing clip from history: {entry.output_path}"],
+    )
+    payload = result.to_dict()
+    if response_format == "markdown":
+        payload["markdown"] = Path(entry.output_path).expanduser().read_text(encoding="utf-8")
+    if download_media != "never":
+        payload.setdefault("warnings", []).append(
+            "download_media is accepted by the orchestration layer but media localization is not implemented yet; remote URLs are kept as-is"
+        )
+    payload["download_media"] = download_media
+    payload["response_format"] = response_format
+    return payload
+
+
+def _record_successful_clip(
+    config: AppConfig,
+    url: str,
+    title: str,
+    result: ClipResult,
+) -> None:
+    if not result.output_path:
+        return
+    try:
+        append_history_entry(
+            config.history_path,
+            ClipHistoryEntry(
+                source_url=url,
+                normalized_url=normalize_history_url(url),
+                output_path=result.output_path,
+                title=title,
+                type=result.type,
+                mode=result.mode,
+                capture=result.capture,
+                adapter=result.adapter,
+                provider_used=result.provider_used,
+                engine_used=result.engine_used,
+                browser_backend=result.browser_backend,
+                assets_path=result.assets_path,
+            ),
+        )
+    except OSError:
+        # History should improve local ergonomics, not break clipping.
+        return
 
 
 def clip_url(
@@ -81,6 +175,25 @@ def clip_url(
         return payload
 
     effective_capture = normalize_capture(mode=mode, capture=capture)
+    reusable = find_latest_history_entry(effective_config.history_path, url)
+    if reusable and _can_reuse_history(
+        reusable,
+        save=effective_save,
+        out_dir=effective_out_dir,
+        capture=effective_capture,
+        adapter=adapter,
+        bootstrap_session=bootstrap_session,
+    ):
+        return _payload_from_history(
+            reusable,
+            url=url,
+            mode=mode,
+            capture=effective_capture,
+            adapter=adapter,
+            response_format=effective_response_format,
+            download_media=effective_download_media,
+        )
+
     extracted = route_extract(
         url,
         mode=mode,
@@ -176,6 +289,7 @@ def clip_url(
         assets_path=extracted.assets_path,
         warnings=extracted.warnings,
     )
+    _record_successful_clip(effective_config, url, extracted.title, result)
     payload = result.to_dict()
     if payload["type"] == "unsupported":
         payload["type"] = "generic_web"

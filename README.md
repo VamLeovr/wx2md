@@ -136,6 +136,7 @@ clip-url config show
 
 ```toml
 output_dir = "/Users/vamlevord/Documents/Base/Inbox"
+history_path = "/Users/vamlevord/.local/state/clip-url/history.jsonl"
 default_save = "inbox"
 default_format = "json"
 download_media = "never"
@@ -154,6 +155,21 @@ CLI > CLIP_URL_* env > WX2MD_* env > config.toml > built-in defaults
 ```
 
 文档推荐统一使用 `CLIP_URL_*`，但现有 `WX2MD_*` 仍兼容。如果两者同时存在，`CLIP_URL_*` 优先。
+
+## 本地去重
+
+`clip-url` 现在会把成功落盘的结果追加到本地 history 文件：
+
+```text
+~/.local/state/clip-url/history.jsonl
+```
+
+默认行为很克制：
+
+- 只记录成功且已经落盘的抓取
+- 只在非交互模式下尝试复用历史结果
+- `save=path` 不会自动复用，仍按你的显式输出目录重跑
+- 如果命中已有结果，会直接复用原 markdown 文件并返回 `dedup_hit: true`
 
 ## doctor
 

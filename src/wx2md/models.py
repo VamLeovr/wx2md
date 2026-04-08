@@ -45,6 +45,7 @@ class ClipResult:
     interaction_required: bool = False
     output_path: str | None = None
     assets_path: str | None = None
+    dedup_hit: bool = False
     warnings: list[str] = field(default_factory=list)
     error_code: str | None = None
     error_message: str | None = None

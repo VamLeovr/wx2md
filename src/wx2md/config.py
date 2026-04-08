@@ -15,6 +15,7 @@ except ModuleNotFoundError:  # pragma: no cover
 
 DEFAULT_OUTPUT_DIR = "/Users/vamlevord/Documents/Base/Inbox"
 DEFAULT_CONFIG_PATH = Path.home() / ".config" / "clip-url" / "config.toml"
+DEFAULT_HISTORY_PATH = Path.home() / ".local" / "state" / "clip-url" / "history.jsonl"
 DEFAULT_WEB_ACCESS_URL = "http://127.0.0.1:3456"
 DEFAULT_BAOYU_FETCH_TIMEOUT_SECS = 45
 DEFAULT_INTERACTIVE_TIMEOUT_SECS = 900
@@ -31,6 +32,7 @@ class ConfigError(ValueError):
 @dataclass(frozen=True)
 class AppConfig:
     output_dir: str = DEFAULT_OUTPUT_DIR
+    history_path: str = str(DEFAULT_HISTORY_PATH)
     default_save: str = "inbox"
     default_format: str = "json"
     download_media: str = "never"
@@ -117,6 +119,7 @@ def resolve_config(
 
     merged: dict[str, Any] = {
         "output_dir": DEFAULT_OUTPUT_DIR,
+        "history_path": str(DEFAULT_HISTORY_PATH),
         "default_save": "inbox",
         "default_format": "json",
         "download_media": "never",
@@ -134,6 +137,7 @@ def resolve_config(
 
     env_map = {
         "output_dir": getenv_compat("OUTPUT_DIR", env),
+        "history_path": getenv_compat("HISTORY_PATH", env),
         "default_save": getenv_compat("DEFAULT_SAVE", env),
         "default_format": getenv_compat("DEFAULT_FORMAT", env),
         "download_media": getenv_compat("DOWNLOAD_MEDIA", env),
@@ -154,6 +158,7 @@ def resolve_config(
 
     return AppConfig(
         output_dir=str(merged["output_dir"]).strip() or DEFAULT_OUTPUT_DIR,
+        history_path=str(merged["history_path"]).strip() or str(DEFAULT_HISTORY_PATH),
         default_save=_coerce_choice(merged["default_save"], "default_save", VALID_SAVE_VALUES, "inbox"),
         default_format=_coerce_choice(merged["default_format"], "default_format", VALID_FORMAT_VALUES, "json"),
         download_media=_coerce_choice(
@@ -184,6 +189,7 @@ def render_default_config() -> str:
         [
             "# clip-url local private beta config",
             f'output_dir = "{DEFAULT_OUTPUT_DIR}"',
+            f'history_path = "{DEFAULT_HISTORY_PATH}"',
             'default_save = "inbox"',
             'default_format = "json"',
             'download_media = "never"',
