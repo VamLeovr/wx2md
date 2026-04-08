@@ -32,6 +32,12 @@ pip install -e .
 pip install pytest pytest-mock
 ```
 
+如果想直接做一键初始化，可以运行：
+
+```bash
+./bootstrap-local-beta.sh
+```
+
 如果你直接在仓库里临时跑模块而还没重新 `pip install -e .`，可以用：
 
 ```bash
