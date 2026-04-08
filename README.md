@@ -1,31 +1,29 @@
-# wx2md
+# clip-url Beta
 
-Lightweight local-first URL clipper:
+`clip-url` 是当前 `wx2md` 仓库收口出来的本地私有 Beta：一个 CLI-first、单人工作流优先的 URL 裁剪工具。
 
-- Input: URL (supports generic web + WeChat official account links)
-- Output: normalized Markdown
-- Save path (default): `/Users/vamlevord/Documents/Base/Inbox`
+- 对外产品名：`clip-url`
+- 仓库名与包名：`wx2md`
+- 兼容命令：`wx2md <url>`
+- 默认落盘目录：`/Users/vamlevord/Documents/Base/Inbox`
 
-## Core Features
+本阶段只承诺这些 Beta 能力：
 
-- Unified command: `wx2md <URL>` (legacy `clip-url <URL>` still supported)
-- Shortcut script: `./wxclip <URL>`
-- WeChat dual mode:
-  - `auto`: zero-login first (`wechat_basic` -> headless browser fallback)
-  - `enhanced`: browser-session fallback
-- Generic web extraction fast path:
-  - first tries Markdown content negotiation (`Accept: text/markdown`)
-  - uses negotiated Markdown directly when supported by the target (`generic_markdown_negotiated`)
-  - otherwise prefers `defuddle` CLI when available
-  - falls back to local `trafilatura/readability` pipeline when unavailable
-- Optional paid fallback switches (env-gated):
-  - `JINA_API_KEY`
-  - `FIRECRAWL_API_KEY`
-- Local safety hardening:
-  - blocks localhost/private targets for generic fetch path (`E_UNSAFE_URL`)
-  - blocks DNS-rebinding/private-resolution targets for generic fetch path
+- 公开通用网页抓取
+- 公开 X 帖子抓取
+- Markdown 归一化输出
+- 本地 Vault 写入
+- 结构化错误与 `next_action`
 
-## Setup
+以下能力保留但不作为本阶段 Beta 承诺：
+
+- WeChat 路径
+- `web-access` 浏览器交互增强
+- 媒体本地化下载
+
+## 安装
+
+推荐本地安装流程：
 
 ```bash
 python3 -m venv .venv
@@ -34,60 +32,157 @@ pip install -e .
 pip install pytest pytest-mock
 ```
 
-Optional (enhanced WeChat mode):
+如果你直接在仓库里临时跑模块而还没重新 `pip install -e .`，可以用：
 
 ```bash
-pip install playwright
-playwright install chromium
+PYTHONPATH=src .venv/bin/python -m wx2md <url>
 ```
 
-Optional (better generic web extraction):
+## 外部依赖
+
+### `baoyu-fetch`
+
+`clip-url` 会优先尝试调用 vendored `baoyu-fetch`：
 
 ```bash
-npm install -g defuddle-cli
+cd ~/.codex/skills/baoyu-url-to-markdown/scripts/vendor/baoyu-fetch
+npm install
 ```
 
-## CLI Usage
+如果本机有 `bun`，会直接用 `bun`；否则会退回 `npx -y bun ...`。
 
-Simplest (recommended):
+### `web-access`
+
+`web-access` 本轮不是 Beta 验收能力，但仍保留为可选集成。当前默认地址：
+
+```text
+http://127.0.0.1:3456
+```
+
+健康检查不会主动启动浏览器，也不会主动触发授权；只会被动探测当前代理是否在线。
+
+## CLI 用法
+
+主入口保持不变：
 
 ```bash
-./wxclip "https://example.com"
+clip-url "https://example.com"
+wx2md "https://example.com"
 ```
 
-Installed entrypoint (also simple):
+新增的 Beta 产品命令：
 
 ```bash
-.venv/bin/wx2md "https://example.com"
+clip-url doctor
+clip-url config init
+clip-url config show
 ```
 
-Legacy-compatible invocation:
+常见抓取命令：
 
 ```bash
-PYTHONPATH=src .venv/bin/python -m wx2md "https://example.com"
+clip-url "https://example.com"
+clip-url "https://x.com/realhoimusk/status/2039885622643704139"
+clip-url "https://example.com" --format markdown --save none
+clip-url "https://example.com" --save path --out /tmp/clip-url-out
+clip-url "https://example.com/app" --capture interactive
+clip-url "https://www.youtube.com/watch?v=abc" --adapter youtube
 ```
 
-Set output directory:
+兼容参数仍然保留：
+
+- `--mode auto|enhanced`
+- `--capture auto|interactive`
+- `--adapter auto|wechat|x|youtube|hn|generic`
+- `--save inbox|path|none`
+- `--format json|markdown`
+- `--download-media ask|always|never`
+
+保存语义现在固定为：
+
+- `save=none`：绝不落盘
+- `save=inbox`：写入配置中的 `output_dir`
+- `save=path`：必须显式提供 `--out`
+
+`download_media` 当前只保留产品接口，不会做真实媒体本地化；当值不是 `never` 时，结果里会追加 warning。
+
+## 配置
+
+配置文件路径固定为：
+
+```text
+~/.config/clip-url/config.toml
+```
+
+初始化默认配置：
 
 ```bash
-./wxclip "https://example.com" --out /tmp/wx2md_out
+clip-url config init
 ```
 
-WeChat auto mode:
+查看当前生效配置：
 
 ```bash
-./wxclip "https://mp.weixin.qq.com/s/xxxxx" --mode auto
+clip-url config show
 ```
 
-WeChat enhanced mode:
+支持字段：
 
-```bash
-./wxclip "https://mp.weixin.qq.com/s/xxxxx" --mode enhanced --bootstrap-session
+```toml
+output_dir = "/Users/vamlevord/Documents/Base/Inbox"
+default_save = "inbox"
+default_format = "json"
+download_media = "never"
+baoyu_fetch_cmd = ""
+baoyu_fetch_timeout_secs = 45
+interactive_timeout_secs = 900
+browser_backend = "web_access"
+web_access_url = "http://127.0.0.1:3456"
+profile_dir = ""
 ```
 
-## Return Payload
+优先级固定为：
 
-`wx2md`/`wxclip` prints JSON:
+```text
+CLI > CLIP_URL_* env > WX2MD_* env > config.toml > built-in defaults
+```
+
+文档推荐统一使用 `CLIP_URL_*`，但现有 `WX2MD_*` 仍兼容。如果两者同时存在，`CLIP_URL_*` 优先。
+
+## doctor
+
+`clip-url doctor` 是被动检查，不会：
+
+- 自动启动浏览器
+- 自动触发 Chrome 授权
+- 自动写入配置文件
+
+当前检查项：
+
+- Python 包和 CLI 入口
+- `output_dir` 可写性
+- `generic_local` 依赖可用性
+- `baoyu-fetch` skill 是否存在
+- vendored `node_modules` 是否存在
+- `baoyu-fetch --help` runtime probe
+- `web-access` 脚本是否存在
+- `web_access_url` 健康状态
+
+状态与退出码：
+
+- `OK`
+- `WARN`
+- `FAIL`
+
+```text
+0 = 全部 OK
+1 = 有 WARN，但没有 FAIL
+2 = 有 FAIL
+```
+
+## 输出契约
+
+默认 CLI 输出是 JSON，包含统一结果 envelope。成功结果示例：
 
 ```json
 {
@@ -95,36 +190,76 @@ WeChat enhanced mode:
   "source_url": "https://example.com",
   "type": "generic_web",
   "mode": "auto",
-  "provider_used": "generic_defuddle",
-  "output_path": "/Users/vamlevord/Documents/Base/Inbox/2026-02-27-0900-example.md",
+  "capture": "auto",
+  "adapter": "auto",
+  "provider_used": "baoyu_fetch:generic",
+  "engine_used": "baoyu_fetch",
+  "browser_backend": null,
+  "interaction_required": false,
+  "output_path": "/Users/vamlevord/Documents/Base/Inbox/2026-04-08-0900-example-domain.md",
+  "assets_path": null,
+  "warnings": [],
   "error_code": null,
   "error_message": null,
-  "next_action": null
+  "next_action": null,
+  "download_media": "never",
+  "response_format": "json"
 }
 ```
 
-## Error Codes
+失败时固定保证：
 
-- `E_UNSUPPORTED_URL`: unsupported URL format
-- `E_TIMEOUT`: fetch timeout/network failure
-- `E_EXTRACTION_EMPTY`: no meaningful content extracted
-- `E_WECHAT_AUTH_REQUIRED`: WeChat page blocked in auto mode and needs enhanced mode
-- `E_BROWSER_NOT_AVAILABLE`: Playwright missing for enhanced mode
-- `E_ENHANCED_MODE_FAILED`: enhanced extraction failed
-- `E_UNSAFE_URL`: blocked private/localhost target
+- 不写空 markdown
+- 不写脏 frontmatter
+- 不创建空 assets 目录
+- 返回结构化 `error_code / error_message / next_action`
 
-## Tests
+当前常见错误码：
+
+- `E_OUTPUT_PATH_REQUIRED`
+- `E_OUTPUT_WRITE_FAILED`
+- `E_CONFIG_INVALID`
+- `E_EXTERNAL_TOOL_NOT_AVAILABLE`
+- `E_INTERACTION_REQUIRED`
+- `E_TIMEOUT`
+- `E_EXTRACTION_EMPTY`
+- `E_BROWSER_NOT_AVAILABLE`
+- `E_UNSUPPORTED_URL`
+
+## 当前限制
+
+- `web-access` 还没有被正式产品化；它当前只作为可选集成保留，下一阶段再处理稳定性、实例选择、IPv4/IPv6、授权弹窗和重连竞态。
+- WeChat 路径代码仍在，但不纳入本阶段 Beta 承诺。
+- `download_media` 仍是占位接口，不做真实媒体落盘。
+- CLI / MCP 共享同一核心 service，但本阶段 MCP schema 没有继续扩容。
+
+## 测试
+
+在当前仓库里，已验证：
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m pytest
 ```
 
-Current baseline: `29 passed`
+当前基线：
 
-## Project Docs
+```text
+57 passed
+```
 
-- Design: `docs/plans/2026-02-27-wx2md-design.md`
-- Implementation plan: `docs/plans/2026-02-27-wx2md-implementation-plan.md`
-- Security scan: `docs/reports/2026-02-27-security-scan.md`
-- WeChat enhanced ops: `docs/ops/wechat-enhanced-mode.md`
-- Workflow state: `docs/workflow-state.json`
+还做过两条实际 smoke check：
+
+- `PYTHONPATH=src .venv/bin/python -m wx2md doctor`
+- `PYTHONPATH=src .venv/bin/python -m wx2md 'https://example.com' --save none --format markdown`
+
+## 下一阶段
+
+下一阶段围绕 `web-access` 收口，不在本轮 Beta 里继续扩：
+
+- 把当前本机 patch 收回到可版本化、可维护的位置
+- 增加 `clip-url browser check`
+- 增加 `clip-url browser reset`
+- 固化 Chrome 实例选择与 profile 策略
+- 固化 IPv4/IPv6 loopback 处理
+- 固化授权弹窗与重连竞态处理
+- 增加浏览器交互 smoke tests

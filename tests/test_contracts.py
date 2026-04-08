@@ -7,7 +7,8 @@ def test_error_code_constant():
 
 
 def test_result_contract_to_dict():
-    result = ClipResult(ok=True, source_url="https://example.com")
+    result = ClipResult(ok=True, source_url="https://example.com", engine_used="baoyu_fetch")
     payload = result.to_dict()
     assert payload["ok"] is True
     assert payload["source_url"] == "https://example.com"
+    assert payload["engine_used"] == "baoyu_fetch"

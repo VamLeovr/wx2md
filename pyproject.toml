@@ -7,12 +7,13 @@ name = "wx2md"
 version = "0.1.0"
 description = "URL to Markdown clipper with WeChat-aware fallback, writing to local vault"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.9"
 authors = [{ name = "vamlevord" }]
 dependencies = [
   "httpx>=0.27.0",
   "trafilatura>=1.9.0",
   "readability-lxml>=0.8.1",
+  "tomli>=2.0.1; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
