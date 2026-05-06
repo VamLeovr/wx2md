@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 from wx2md.classifier import classify_url
@@ -92,6 +93,7 @@ def _record_successful_clip(
                 source_url=url,
                 normalized_url=normalize_history_url(url),
                 output_path=result.output_path,
+                clipped_at=datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
                 title=title,
                 type=result.type,
                 mode=result.mode,

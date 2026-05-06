@@ -100,6 +100,7 @@ def test_clip_url_records_history_for_successful_saved_clip(monkeypatch, tmp_pat
     assert entries[-1]["source_url"] == "https://example.com/path#fragment"
     assert entries[-1]["normalized_url"] == "https://example.com/path"
     assert entries[-1]["output_path"] == result["output_path"]
+    assert entries[-1]["clipped_at"]
 
 
 def test_clip_url_reuses_existing_history_for_inbox(monkeypatch, tmp_path: Path):

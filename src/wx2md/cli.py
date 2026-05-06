@@ -9,6 +9,7 @@ from typing import Sequence
 
 from wx2md.config import DEFAULT_CONFIG_PATH, init_config_file, resolve_config
 from wx2md.doctor import STATUS_FAIL, run_doctor
+from wx2md.history import load_history_entries, render_history_json, render_history_markdown
 from wx2md.service import clip_url
 
 
@@ -41,6 +42,13 @@ def _build_config_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="config_command", required=True)
     subparsers.add_parser("init", prog="clip-url config init")
     subparsers.add_parser("show", prog="clip-url config show")
+    return parser
+
+
+def _build_history_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="clip-url history")
+    parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--format", choices=["markdown", "json"], default="markdown")
     return parser
 
 
@@ -137,6 +145,32 @@ def _run_config(argv: list[str]) -> int:
     return 2
 
 
+def _run_history(argv: list[str]) -> int:
+    parser = _build_history_parser()
+    args = parser.parse_args(argv)
+
+    try:
+        effective = resolve_config()
+    except Exception as exc:
+        _print_json(
+            {
+                "ok": False,
+                "config_path": str(DEFAULT_CONFIG_PATH),
+                "config_exists": DEFAULT_CONFIG_PATH.exists(),
+                "error": str(exc),
+            }
+        )
+        return 1
+
+    entries = load_history_entries(effective.history_path, limit=args.limit)
+    if args.format == "json":
+        _print_json(render_history_json(entries, effective.history_path, limit=args.limit))
+        return 0
+
+    print(render_history_markdown(entries, effective.history_path, limit=args.limit))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     normalized_argv = _normalize_argv(argv)
     if not normalized_argv:
@@ -147,4 +181,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_doctor(normalized_argv[1:])
     if normalized_argv[0] == "config":
         return _run_config(normalized_argv[1:])
+    if normalized_argv[0] == "history":
+        return _run_history(normalized_argv[1:])
     return _run_clip(normalized_argv)

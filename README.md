@@ -82,6 +82,7 @@ wx2md "https://example.com"
 clip-url doctor
 clip-url config init
 clip-url config show
+clip-url history
 ```
 
 常见抓取命令：
@@ -170,6 +171,20 @@ CLI > CLIP_URL_* env > WX2MD_* env > config.toml > built-in defaults
 - 只在非交互模式下尝试复用历史结果
 - `save=path` 不会自动复用，仍按你的显式输出目录重跑
 - 如果命中已有结果，会直接复用原 markdown 文件并返回 `dedup_hit: true`
+
+历史记录的“可视化”当前通过 Markdown 报告视图实现，不需要 GUI：
+
+```bash
+clip-url history
+clip-url history --limit 50
+clip-url history --format json
+```
+
+`clip-url history` 默认直接输出 Markdown 报告，适合：
+
+- 在终端直接浏览
+- 重定向成文件：`clip-url history > history-report.md`
+- 落进 Obsidian / Vault 做归档
 
 ## doctor
 
@@ -266,7 +281,7 @@ PYTHONPATH=src .venv/bin/python -m pytest
 当前基线：
 
 ```text
-57 passed
+66 passed
 ```
 
 还做过两条实际 smoke check：

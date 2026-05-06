@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 import json
 from pathlib import Path
+from collections import Counter
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
@@ -86,3 +88,116 @@ def find_latest_history_entry(history_path: str | Path, url: str) -> ClipHistory
             continue
         return ClipHistoryEntry.from_dict(payload)
     return None
+
+
+def load_history_entries(history_path: str | Path, limit: int | None = None) -> list[ClipHistoryEntry]:
+    path = Path(history_path).expanduser()
+    if not path.exists():
+        return []
+
+    entries: list[ClipHistoryEntry] = []
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+
+    for line in reversed(lines):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            payload = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        entries.append(ClipHistoryEntry.from_dict(payload))
+        if limit is not None and limit > 0 and len(entries) >= limit:
+            break
+    return entries
+
+
+def _shorten(text: str | None, width: int) -> str:
+    raw = (text or "").strip()
+    if len(raw) <= width:
+        return raw
+    return raw[: max(0, width - 1)].rstrip() + "…"
+
+
+def _display_time(entry: ClipHistoryEntry) -> str:
+    if entry.clipped_at:
+        return entry.clipped_at
+    output_path = Path(entry.output_path).expanduser()
+    if output_path.exists():
+        timestamp = datetime.fromtimestamp(output_path.stat().st_mtime, tz=timezone.utc)
+        return timestamp.replace(microsecond=0).isoformat()
+    return "-"
+
+
+def render_history_markdown(
+    entries: list[ClipHistoryEntry],
+    history_path: str | Path,
+    limit: int | None = None,
+) -> str:
+    generated_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    header = [
+        "# Clip History Report",
+        "",
+        f"- Generated at: `{generated_at}`",
+        f"- History file: `{Path(history_path).expanduser()}`",
+        f"- Entries shown: `{len(entries)}`",
+        f"- Limit: `{'all' if not limit or limit <= 0 else limit}`",
+    ]
+
+    if not entries:
+        return "\n".join(header + ["", "## Recent Clips", "", "_No clip history found yet._", ""])
+
+    engine_counts = Counter(entry.engine_used or "unknown" for entry in entries)
+    type_counts = Counter(entry.type or "unknown" for entry in entries)
+    header.extend(
+        [
+            f"- Engines: {', '.join(f'`{name}` x {count}' for name, count in engine_counts.items())}",
+            f"- Types: {', '.join(f'`{name}` x {count}' for name, count in type_counts.items())}",
+            "",
+            "## Recent Clips",
+            "",
+            "| Time | Title | Type | Engine | URL |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+    )
+
+    rows: list[str] = []
+    for entry in entries:
+        rows.append(
+            "| "
+            + " | ".join(
+                [
+                    _shorten(_display_time(entry), 25),
+                    _shorten(entry.title or Path(entry.output_path).stem, 48),
+                    _shorten(entry.type or "-", 16),
+                    _shorten(entry.engine_used or "-", 16),
+                    _shorten(entry.source_url, 72),
+                ]
+            )
+            + " |"
+        )
+
+    details = ["", "## Output Files", ""]
+    for index, entry in enumerate(entries, start=1):
+        details.extend(
+            [
+                f"{index}. **{entry.title or Path(entry.output_path).stem}**",
+                f"   Source: {entry.source_url}",
+                f"   Output: `{entry.output_path}`",
+            ]
+        )
+
+    return "\n".join(header + rows + details + [""])
+
+
+def render_history_json(entries: list[ClipHistoryEntry], history_path: str | Path, limit: int | None = None) -> dict[str, Any]:
+    return {
+        "ok": True,
+        "history_path": str(Path(history_path).expanduser()),
+        "entries_shown": len(entries),
+        "limit": None if not limit or limit <= 0 else limit,
+        "entries": [entry.to_dict() for entry in entries],
+    }

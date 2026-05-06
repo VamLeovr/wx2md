@@ -1,6 +1,7 @@
 from wx2md.cli import main
 from wx2md.config import AppConfig
 from wx2md.doctor import DoctorCheck
+from wx2md.history import ClipHistoryEntry
 
 
 def test_clip_url_legacy_command_exists(monkeypatch, capsys):
@@ -142,3 +143,46 @@ def test_cli_main_uses_sys_argv_for_module_entry(monkeypatch, capsys):
 
     assert rc == 0
     assert "python_cli" in out
+
+
+def test_cli_history_prints_markdown_report(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "wx2md.cli.resolve_config",
+        lambda: AppConfig(history_path="/tmp/history.jsonl"),
+    )
+    monkeypatch.setattr(
+        "wx2md.cli.load_history_entries",
+        lambda history_path, limit=20: [
+            ClipHistoryEntry(
+                source_url="https://example.com/article",
+                normalized_url="https://example.com/article",
+                output_path="/tmp/out.md",
+                clipped_at="2026-04-08T17:00:00+00:00",
+                title="Example Article",
+                type="generic_web",
+                engine_used="baoyu_fetch",
+            )
+        ],
+    )
+
+    rc = main(["history"])
+    out = capsys.readouterr().out
+
+    assert rc == 0
+    assert "# Clip History Report" in out
+    assert "Example Article" in out
+
+
+def test_cli_history_can_print_json(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "wx2md.cli.resolve_config",
+        lambda: AppConfig(history_path="/tmp/history.jsonl"),
+    )
+    monkeypatch.setattr("wx2md.cli.load_history_entries", lambda history_path, limit=20: [])
+
+    rc = main(["history", "--format", "json"])
+    out = capsys.readouterr().out
+
+    assert rc == 0
+    assert '"ok": true' in out
+    assert '"entries_shown": 0' in out
