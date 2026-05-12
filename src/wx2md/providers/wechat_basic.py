@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from wx2md.errors import E_EXTRACTION_EMPTY, E_WECHAT_AUTH_REQUIRED
 from wx2md.providers.generic_trafilatura import (
     extract_generic_from_html,
@@ -27,6 +29,33 @@ SCRIPT_NOISE_MARKERS = (
     "__wxwebenv",
     "style.webkittextsizeadjust",
 )
+
+
+def _first_non_empty_html_match(html: str, patterns: list[str]) -> str | None:
+    for pattern in patterns:
+        match = re.search(pattern, html, flags=re.I | re.S)
+        if not match:
+            continue
+        value = re.sub(r"<[^>]+>", " ", (match.group(1) or ""))
+        value = re.sub(r"\s+", " ", value).strip()
+        if value:
+            return value
+    return None
+
+
+def extract_wechat_title_from_html(html: str) -> str:
+    title = _first_non_empty_html_match(
+        html,
+        [
+            r"<h1[^>]*>(.*?)</h1>",
+            r'<[^>]*class=["\'][^"\']*rich_media_title[^"\']*["\'][^>]*>(.*?)</[^>]+>',
+            r'<meta[^>]*property=["\']og:title["\'][^>]*content=["\'](.*?)["\'][^>]*>',
+            r'<meta[^>]*name=["\']twitter:title["\'][^>]*content=["\'](.*?)["\'][^>]*>',
+        ],
+    )
+    if title:
+        return title
+    return extract_title_from_html(html) or "Untitled"
 
 
 def _looks_like_script_noise(text: str) -> bool:
@@ -91,6 +120,6 @@ def extract_wechat_basic(url: str) -> dict:
             "error_message": f"Failed to fetch WeChat page: {exc}",
         }
 
-    title = extract_title_from_html(html)
+    title = extract_wechat_title_from_html(html)
     markdown = extract_generic_from_html(html)
     return analyze_wechat_basic_result(url=url, title=title, markdown=markdown)

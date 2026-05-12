@@ -1,4 +1,4 @@
-from wx2md.providers.web_access import extract_with_web_access, web_access_health
+from wx2md.providers.web_access import WECHAT_MARKDOWN_EXPRESSION, extract_with_web_access, web_access_health
 
 
 def test_web_access_health_returns_unavailable_on_proxy_error(monkeypatch):
@@ -39,3 +39,8 @@ def test_extract_with_web_access_parses_generic_page(monkeypatch):
     assert result["ok"] is True
     assert result["content"].browser_backend == "web_access"
     assert any(path == "/close" for path, _ in calls)
+
+
+def test_wechat_web_access_expression_checks_rich_media_title():
+    assert "querySelector('h1')" in WECHAT_MARKDOWN_EXPRESSION
+    assert ".rich_media_title" in WECHAT_MARKDOWN_EXPRESSION

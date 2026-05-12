@@ -24,7 +24,14 @@ DEFAULT_WEB_ACCESS_CHECK_DEPS = (
 WECHAT_MARKDOWN_EXPRESSION = """
 (() => {
   const container = document.querySelector('#js_content') || document.querySelector('.rich_media_content');
-  const title = (document.querySelector('h1')?.innerText || document.title || 'Untitled').trim();
+  const title = (
+    document.querySelector('h1')?.innerText ||
+    document.querySelector('.rich_media_title')?.innerText ||
+    document.querySelector('meta[property="og:title"]')?.content ||
+    document.querySelector('meta[name="twitter:title"]')?.content ||
+    document.title ||
+    'Untitled'
+  ).trim();
   if (!container) {
     return { title, markdown: (document.body?.innerText || '').trim() };
   }

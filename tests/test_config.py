@@ -41,3 +41,8 @@ def test_resolve_config_honors_precedence(tmp_path):
     assert config.default_format == "json"
     assert config.download_media == "always"
     assert config.baoyu_fetch_timeout_secs == 60
+
+
+def test_resolve_config_uses_sources_directory_by_default():
+    config = resolve_config(environ={}, config_path=None)
+    assert config.output_dir == "/Users/vamlevord/KnowledgeBase/raw/sources"

@@ -54,9 +54,20 @@ def _extract_markdown_from_wechat_page(page) -> str:
 
 def _extract_title(page) -> str:
     try:
-        return page.locator("h1").first.inner_text(timeout=3000).strip() or page.title() or "Untitled"
+        title = page.locator("h1").first.inner_text(timeout=3000).strip()
+        if title:
+            return title
     except Exception:
-        return page.title() or "Untitled"
+        pass
+
+    try:
+        title = page.locator(".rich_media_title").first.inner_text(timeout=3000).strip()
+        if title:
+            return title
+    except Exception:
+        pass
+
+    return page.title() or "Untitled"
 
 
 def bootstrap_wechat_session(profile_dir: str) -> dict:

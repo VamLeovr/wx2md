@@ -13,7 +13,7 @@ except ModuleNotFoundError:  # pragma: no cover
     import tomli as tomllib
 
 
-DEFAULT_OUTPUT_DIR = "/Users/vamlevord/Documents/Base/Inbox"
+DEFAULT_OUTPUT_DIR = "/Users/vamlevord/KnowledgeBase/raw/sources"
 DEFAULT_CONFIG_PATH = Path.home() / ".config" / "clip-url" / "config.toml"
 DEFAULT_HISTORY_PATH = Path.home() / ".local" / "state" / "clip-url" / "history.jsonl"
 DEFAULT_WEB_ACCESS_URL = "http://127.0.0.1:3456"

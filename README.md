@@ -5,7 +5,7 @@
 - 对外产品名：`clip-url`
 - 仓库名与包名：`wx2md`
 - 兼容命令：`wx2md <url>`
-- 默认落盘目录：`/Users/vamlevord/Documents/Base/Inbox`
+- 默认落盘目录：`/Users/vamlevord/KnowledgeBase/raw/sources`
 
 本阶段只承诺这些 Beta 能力：
 
@@ -136,7 +136,7 @@ clip-url config show
 支持字段：
 
 ```toml
-output_dir = "/Users/vamlevord/Documents/Base/Inbox"
+output_dir = "/Users/vamlevord/KnowledgeBase/raw/sources"
 history_path = "/Users/vamlevord/.local/state/clip-url/history.jsonl"
 default_save = "inbox"
 default_format = "json"
@@ -233,7 +233,7 @@ clip-url history --format json
   "engine_used": "baoyu_fetch",
   "browser_backend": null,
   "interaction_required": false,
-  "output_path": "/Users/vamlevord/Documents/Base/Inbox/2026-04-08-0900-example-domain.md",
+  "output_path": "/Users/vamlevord/KnowledgeBase/raw/sources/2026-04-08-0900-example-domain.md",
   "assets_path": null,
   "warnings": [],
   "error_code": null,
